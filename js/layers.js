@@ -25,9 +25,11 @@ const LayerManager = (() => {
 
   function buildTileUrl(layer) {
     if (!layer.cogUrl) return null;
-    const base = `${cfg.titilerUrl}/cog/tiles/{z}/{x}/{y}.png`;
+    const base = `${cfg.titilerUrl}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png`;
     const params = new URLSearchParams({ url: layer.cogUrl });
-    if (layer.bands)    params.set('bidx',  layer.bands);
+    if (layer.bands) {
+  layer.bands.split(',').forEach(b => params.append('bidx', b));
+}
     if (layer.rescale)  params.set('rescale', layer.rescale);
     if (layer.colormap) params.set('colormap_name', layer.colormap);
     return `${base}?${params.toString()}`;

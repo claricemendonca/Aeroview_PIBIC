@@ -31,10 +31,10 @@ window.AEROVIEW_CONFIG = {
   mapStyle: 'https://tiles.openfreemap.org/styles/dark',
 
   // Centro inicial do mapa [longitude, latitude]
-  initialCenter: getParamArray('center') || [-49.2671, -25.4284],
+  initialCenter: getParamArray('center') || [-59.968881, -3.09991],
 
   // Zoom inicial
-  initialZoom: parseInt(getParam('zoom')) || 14,
+  initialZoom: parseInt(getParam('zoom')) || 16,
 
   // Inclinação e rotação iniciais (para modo 3D)
   initialPitch: 0,
@@ -52,7 +52,7 @@ window.AEROVIEW_CONFIG = {
       type: 'ortho',
       enabled: true,
       opacity: 1.0,
-      cogUrl: null,   // substituir por URL do .tif COG
+      cogUrl: 'http://aeroview-copc/dados/ortofoto_peld01_mercator_rgb.tif',   // substituir por URL do .tif COG
       // Ex: 'https://storage.exemplo.com/levantamentos/2024-08/ortho.tif'
       bands: '1,2,3',
       rescale: '0,255',
@@ -112,7 +112,7 @@ window.AEROVIEW_CONFIG = {
       opacity: 1.0,
       // URL WFS ou GeoJSON direto
       wfsUrl: null,
-      geojsonUrl: null,
+      geojsonUrl: "http://aeroview-copc/dados/PONTOS_PELD_NR.geojson",
       color: '#4B8EF7',
       swatch: '#4B8EF7',
       badge: 'WFS',
