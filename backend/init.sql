@@ -54,3 +54,69 @@ VALUES
   ('demo-dsm-2024',   'MDS 2024 (demo)',        'dsm',        '1',     '800,1250', '2024-08-14', 10.0, 'DJI L1 LiDAR',  'linear-gradient(135deg,#25a,#5af)', 'DSM',  false),
   ('demo-pc-2024',    'Nuvem de pontos (demo)', 'pointcloud', null,    null,       '2024-08-14', null, 'DJI L1 LiDAR',  'linear-gradient(135deg,#559,#88f)', 'COPC', false)
 ON CONFLICT (id) DO NOTHING;
+
+-- Habilita extensão de UUID se ainda não estiver ativa
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS postgis;
+
+-- Tabela completa para as Árvores / Indivíduos Arbóreos
+CREATE TABLE IF NOT EXISTS arvores (
+    id                   UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    
+    -- Metadados do Projeto e Parcela
+    nome_projeto         TEXT,
+    responsavel_tecnico  TEXT,
+    status_parcela       TEXT,
+    id_parcela           TEXT,
+    
+    -- Identificadores da Árvore e GPS
+    id_arvore            TEXT,
+    id_ponto_gps         TEXT,
+    
+    -- Coordenadas Geográficas (Graus Decimais)
+    longitude            FLOAT NOT NULL,
+    latitude             FLOAT NOT NULL,
+    
+    -- Dados Taxonômicos
+    nome_popular         TEXT,
+    nome_cientifico      TEXT,
+    familia              TEXT,
+    
+    -- Métricas Biométricas
+    pom_cm               FLOAT,  -- Ponto de Medição do CAP/DAP
+    cap_cm               FLOAT,  -- Circunferência à Altura do Peito
+    dap_cm               FLOAT,  -- Diâmetro à Altura do Peito
+    altura_m             FLOAT,  -- Altura estimada/medida
+    
+    -- Status e Diagnóstico
+    status_individuo     TEXT,   -- Ex: Viva, Morta, Caída
+    tipo_morte           TEXT,   -- Ex: Natural, Queimada, Corte
+    obs1                 TEXT,
+    obs2                 TEXT,
+    
+    -- Ponto Geográfico Nativo para o PostGIS (Automático)
+    geom                 GEOMETRY(POINT, 4326),
+    
+    created_at           TIMESTAMP DEFAULT NOW()
+);
+
+-- Trigger/Gatilho para criar a geometria espacial (GEOM) automaticamente a partir de Longitude e Latitude
+CREATE OR REPLACE FUNCTION update_arvores_geom()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.geom = ST_SetSRID(ST_MakePoint(NEW.longitude, NEW.latitude), 4326);
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_update_arvores_geom
+BEFORE INSERT OR UPDATE ON arvores
+FOR EACH ROW
+EXECUTE FUNCTION update_arvores_geom();
+
+-- Índices de Performance (Busca rápida por filtros no mapa)
+CREATE INDEX IF NOT EXISTS arvores_geom_idx ON arvores USING GIST(geom);
+CREATE INDEX IF NOT EXISTS arvores_projeto_idx ON arvores(nome_projeto);
+CREATE INDEX IF NOT EXISTS arvores_parcela_idx ON arvores(id_parcela);
+CREATE INDEX IF NOT EXISTS arvores_especie_idx ON arvores(nome_popular);
+CREATE INDEX IF NOT EXISTS arvores_status_idx ON arvores(status_individuo);

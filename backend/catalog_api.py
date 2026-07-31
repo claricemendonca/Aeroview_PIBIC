@@ -262,8 +262,76 @@ def _default_badge(type_: str) -> str:
     return {"ortho":"COG","dem":"DEM","dsm":"DSM","ndvi":"NDVI",
             "vector":"WFS","pointcloud":"COPC"}.get(type_, "XYZ")
 
-# ── ENTRY POINT ───────────────────────────────────────────
+# ── ENDPOINT PARA INVENTÁRIO FLORESTAL (GeoJSON) ──────────────────────────
 
+@app.get("/arvores/geojson", summary="Retorna os pontos das árvores em formato GeoJSON")
+def get_arvores_geojson(
+    especie: Optional[str] = Query(None, description="Filtrar por nome popular ou científico"),
+    parcela: Optional[str] = Query(None, description="Filtrar por ID da Parcela"),
+    projeto: Optional[str] = Query(None, description="Filtrar por Nome do Projeto"),
+    status:  Optional[str] = Query(None, description="Filtrar por Status do indivíduo (ex: Viva, Morta)")
+):
+    """
+    Consulta o PostGIS e retorna os pontos das árvores com todas as suas propriedades
+    do Excel/QGIS formatados em GeoJSON para renderização no MapLibre GL.
+    """
+    db = Session()
+    try:
+        sql = """
+            SELECT json_build_object(
+                'type', 'FeatureCollection',
+                'features', COALESCE(json_agg(ST_AsGeoJSON(t.*)::json), '[]'::json)
+            )
+            FROM (
+                SELECT 
+                    id, 
+                    nome_projeto,
+                    responsavel_tecnico,
+                    status_parcela,
+                    id_parcela,
+                    id_arvore,
+                    id_ponto_gps,
+                    longitude,
+                    latitude,
+                    nome_popular,
+                    nome_cientifico,
+                    familia,
+                    pom_cm,
+                    cap_cm,
+                    dap_cm,
+                    altura_m,
+                    status_individuo,
+                    tipo_morte,
+                    obs1,
+                    obs2,
+                    geom 
+                FROM arvores
+                WHERE 1=1
+        """
+        params = {}
+        if especie:
+            sql += " AND (nome_popular ILIKE :especie OR nome_cientifico ILIKE :especie)"
+            params["especie"] = f"%{especie}%"
+        if parcela:
+            sql += " AND id_parcela = :parcela"
+            params["parcela"] = parcela
+        if projeto:
+            sql += " AND nome_projeto = :projeto"
+            params["projeto"] = projeto
+        if status:
+            sql += " AND status_individuo = :status"
+            params["status"] = status
+
+        sql += ") AS t;"
+
+        result = db.execute(sql, params).scalar()
+        return json.loads(result) if result else {"type": "FeatureCollection", "features": []}
+    finally:
+        db.close()
+
+
+# ── ENTRY POINT ───────────────────────────────────────────
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("catalog_api:app", host="0.0.0.0", port=8001, reload=True)
+
