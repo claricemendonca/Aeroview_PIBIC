@@ -104,6 +104,19 @@ window.AEROVIEW_CONFIG = {
       swatch: 'linear-gradient(135deg,#559 0%,#88f 100%)',
       badge: 'COPC',
     },
+
+    {
+      id: 'arvores-peld',
+      type: 'vector',
+      name: 'Inventário Florestal (Árvores)',
+      enabled: true,
+      opacity: 1.0,
+      geojsonUrl: 'http://localhost:8001/arvores/geojson', // Rota criada na catalog_api.py
+      color: '#2ec4b6',
+      swatch: '#2ec4b6',
+      badge: 'GeoJSON',
+    },
+
     {
       id: 'parcelas',
       type: 'vector',
